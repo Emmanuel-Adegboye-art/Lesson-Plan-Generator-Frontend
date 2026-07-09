@@ -1,33 +1,49 @@
-// Grab references to your HTML elements (Ensure these match your actual HTML element IDs)
-const lessonForm = document.getElementById('lessonForm');
-const outputContainer = document.getElementById('outputContainer');
-const outputText = document.getElementById('outputText');
-const loadingSpinner = document.getElementById('loadingSpinner');
-const copyButton = document.getElementById('copyButton');
+// Grab references to your actual HTML element IDs
+const lessonForm = document.getElementById('lesson-form');
+const generateBtn = document.getElementById('generate-btn');
+const btnText = document.getElementById('btn-text');
+const btnSpinner = document.getElementById('btn-spinner');
+
+const emptyState = document.getElementById('empty-state');
+const loadingState = document.getElementById('loading-state');
+const outputContent = document.getElementById('output-content');
+const copyButton = document.getElementById('copy-btn');
+
+const errorMessage = document.getElementById('error-message');
+const errorText = document.getElementById('error-text');
 
 // 1. Listen for the form submission
 lessonForm.addEventListener('submit', async (e) => {
-    e.preventDefault(); // Prevent the page from reloading
+    e.preventDefault(); // Prevent page reload
 
-    // Extract the user values from the form inputs
-    const grade = document.getElementById('gradeInput').value;
-    const term = document.getElementById('termInput').value;
-    const subject = document.getElementById('subjectInput').value;
-    const topic = document.getElementById('topicInput').value;
+    // Extract values matching your HTML element IDs exactly
+    const grade = document.getElementById('grade-class').value;
+    const term = document.getElementById('term').value;
+    const subject = document.getElementById('subject').value;
+    const topic = document.getElementById('topic').value;
 
-    // Show loading UI state
-    loadingSpinner.classList.remove('hidden');
-    outputContainer.classList.add('hidden');
+    // --- UI Update: Show Loading State ---
+    errorMessage.classList.add('hidden');
+    emptyState.classList.add('hidden');
+    outputContent.classList.add('hidden');
+    copyButton.classList.add('hidden');
+    
+    loadingState.classList.remove('hidden');
+    btnSpinner.classList.remove('hidden');
+    btnText.innerText = 'Generating...';
+    generateBtn.disabled = true;
 
     try {
-        // Send data to your backend server instead of Google directly
-        const response = await fetch('https://your-project-name.onrender.com/api/generate-lesson', {
-    method: 'POST',
-    headers: {
-        'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({ grade, term, subject, topic })
-});
+        // IMPORTANT: Replace this string with your real live Render URL!
+        const RENDER_URL = 'https://lesson-plan-generator-backend.onrender.com'; 
+
+        const response = await fetch(`${RENDER_URL}/api/generate-lesson`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ grade, term, subject, topic })
+        });
 
         const data = await response.json();
 
@@ -35,32 +51,37 @@ lessonForm.addEventListener('submit', async (e) => {
             throw new Error(data.error || 'Something went wrong while generating.');
         }
 
-        // Convert the Gemini Markdown response into clean HTML elements via marked.parse()
-        outputText.innerHTML = marked.parse(data.lessonPlan);
+        // Convert Gemini Markdown response into beautiful HTML elements
+        outputContent.innerHTML = marked.parse(data.lessonPlan);
 
-        // Reveal the result UI container
-        outputContainer.classList.remove('hidden');
+        // --- UI Update: Show Output ---
+        outputContent.classList.remove('hidden');
+        copyButton.classList.remove('hidden');
 
     } catch (error) {
         console.error('Frontend Error:', error);
-        alert(`❌ Error: ${error.message}`);
+        errorText.innerText = error.message;
+        errorMessage.classList.remove('hidden');
+        emptyState.classList.remove('hidden');
     } finally {
-        // Turn off loading animation whether it succeeded or failed
-        loadingSpinner.classList.add('hidden');
+        // --- UI Update: Reset Button States ---
+        loadingState.classList.add('hidden');
+        btnSpinner.classList.add('hidden');
+        btnText.innerText = 'Generate Lesson Plan';
+        generateBtn.disabled = false;
     }
 });
 
 // 2. Add clipboard copy button functionality
 copyButton.addEventListener('click', () => {
-    // Collect text content ignoring the raw HTML tags
-    const rawText = outputText.innerText; 
+    const rawText = outputContent.innerText; 
     
     navigator.clipboard.writeText(rawText)
         .then(() => {
-            const originalText = copyButton.innerText;
-            copyButton.innerText = '📋 Copied!';
+            const originalHTML = copyButton.innerHTML;
+            copyButton.innerHTML = `<i class="fa-solid fa-check"></i> <span>Copied!</span>`;
             setTimeout(() => {
-                copyButton.innerText = originalText;
+                copyButton.innerHTML = originalHTML;
             }, 2000);
         })
         .catch(err => {
