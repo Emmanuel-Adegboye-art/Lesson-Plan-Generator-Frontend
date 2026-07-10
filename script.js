@@ -21,10 +21,10 @@ lessonForm.addEventListener('submit', async (e) => {
     e.preventDefault(); // Prevent page reload
 
     // Extract values matching your form inputs
-    const gradeClass = document.getElementById('grade-class').value;
+    const grade = document.getElementById('grade-class').value;
     const term = document.getElementById('term').value;
     const subject = document.getElementById('subject').value;
-    const topic = document.getElementById('topic').value;
+    const originalTopic = document.getElementById('topic').value;
     const selectedMode = document.getElementById('generation-mode').value; // Mode Selector
 
     // --- UI Update: Show Loading State ---
@@ -38,34 +38,23 @@ lessonForm.addEventListener('submit', async (e) => {
     btnText.innerText = 'Generating...';
     generateBtn.disabled = true;
 
-    // --- Dynamic Prompt Engineering Payload Setup ---
-    let combinedPrompt = "";
+    // --- Dynamic Payload Setup ---
+    // We modify the topic field inline so the backend validation passes, 
+    // but the AI still gets the specialized mode instructions!
+    let finalTopic = originalTopic;
 
     if (selectedMode === 'lesson-note') {
-        combinedPrompt = `
-You are an expert curriculum developer. Generate a comprehensive, classroom-ready **Lesson Note** based on these parameters:
-- Class/Grade: ${gradeClass}
-- Term: ${term}
-- Subject: ${subject}
-- Topic: ${topic}
+        finalTopic = `
+${originalTopic}
 
-Strict Instructions for Lesson Note Mode:
-1. Write out the actual content, core definitions, comprehensive explanations, and key learning points that the teacher will present or copy onto the board for students.
+Strict Instructions for the AI Model:
+Instead of a structural plan blueprint, generate a comprehensive, classroom-ready **LESSON NOTE** for this topic.
+1. Write out the actual content, core definitions, comprehensive explanations, and key learning points that a teacher will present or copy onto the board for students.
 2. DO NOT embed or attempt to render real images or videos.
 3. Instead, insert clear placeholder blocks where visual materials are essential to understand the material. Format them exactly like this:
    [📸 MEDIA PLACEHOLDER: Insert slide details / description of ideal picture here]
    [🎥 VIDEO PLACEHOLDER: Insert description of video clip content needed here]
-4. Include a concise "List of Items Needed" (materials/props) at the very beginning of the note.
-        `.trim();
-    } else {
-        combinedPrompt = `
-You are an expert curriculum coordinator. Generate an official, structured **Lesson Plan** blueprint using these parameters:
-- Class/Grade: ${gradeClass}
-- Term: ${term}
-- Subject: ${subject}
-- Topic: ${topic}
-
-Provide the behavioral objectives, teaching methodology, step-by-step presentation timeline, and evaluation questions.
+4. Include a concise "List of Items Needed" (materials/props) at the very beginning of the note content.
         `.trim();
     }
 
@@ -73,12 +62,18 @@ Provide the behavioral objectives, teaching methodology, step-by-step presentati
     try {
         const RENDER_URL = 'https://lesson-plan-generator-backend.onrender.com'; 
 
+        // Sending the exact key names the backend requires
         const response = await fetch(`${RENDER_URL}/api/generate-lesson`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ prompt: combinedPrompt }) // Correctly passes payload as expected by backend updates
+            body: JSON.stringify({ 
+                grade: grade, 
+                term: term, 
+                subject: subject, 
+                topic: finalTopic 
+            })
         });
 
         const data = await response.json();
